@@ -331,3 +331,11 @@
   padding-top: 28px;
   border-top: 2px solid #ededed;
 }
+
+/* A delivered order the customer has not paid yet. */
+.orderUnpaid {
+  margin-top: 6px;
+  color: #d32f2f;
+  font-weight: 600;
+  font-size: 0.9em;
+}

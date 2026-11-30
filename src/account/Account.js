@@ -112,7 +112,11 @@ export default function Account() {
                     <Typography variant="overline" color="text.secondary">
                       {texts.STORE_CREDIT_LABEL}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    <Typography
+                      variant="h5"
+                      sx={{ fontWeight: 700 }}
+                      color={Number(me.storeCredit) < 0 ? "error.main" : undefined}
+                    >
                       {creditPesos(me.storeCredit, rate)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary" display="block">
@@ -287,6 +291,8 @@ function HistoryRow({ event, rate }) {
   let amount;
   // For a purchase paid partly with store credit: two lines, efectivo + crédito.
   let amountLines = null;
+  // What a purchase still needs (not charged / not handed over), in red.
+  let missing = null;
 
   if (event.type === "purchase") {
     label = texts.HIST_PURCHASE;
@@ -299,6 +305,10 @@ function HistoryRow({ event, rate }) {
     const extra =
       items.length > 2 ? ` +${items.length - 2} ${texts.HIST_MORE}` : "";
     description = shown + extra;
+    missing =
+      [event.unpaid && texts.HIST_UNPAID, event.undelivered && texts.HIST_UNDELIVERED]
+        .filter(Boolean)
+        .join(" · ") || null;
     amount = pesosFrozenOrLive(event.total, event.totalpesos, rate);
     // Split cash vs credit when part of the bill was paid with store credit and
     // we can convert to pesos. Total is the frozen sum (or a live conversion);
@@ -311,7 +321,7 @@ function HistoryRow({ event, rate }) {
         : rate != null
         ? Math.round(Number(event.total) * rate)
         : null;
-    if (credit > 0 && rate != null && totalPesos != null) {
+    if (!event.unpaid && credit > 0 && rate != null && totalPesos != null) {
       const creditP = Math.min(Math.round(credit * rate), totalPesos);
       const cashP = totalPesos - creditP;
       amountLines = [
@@ -378,6 +388,15 @@ function HistoryRow({ event, rate }) {
           </Typography>
         )}
       </Stack>
+      {missing && (
+        <Typography
+          variant="body2"
+          color="error.main"
+          sx={{ fontWeight: 600, mt: 0.25 }}
+        >
+          {missing}
+        </Typography>
+      )}
       {description && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
           {description}

@@ -153,7 +153,8 @@ export default function Orders() {
             : texts[`ORDER_STATUS_${order.status}`] ?? order.status}
         </span>
         <span className="orderDate">{formatDate(order.created)}</span>
-        {order.expires && (
+        {/* A paid bag never expires. */}
+        {order.expires && !order.paid && (
           <span className="orderExpires">
             {texts.ORDER_EXPIRES} {formatDate(order.expires)}
           </span>
@@ -162,13 +163,16 @@ export default function Orders() {
           {texts.ORDER_TOTAL}{" "}
           {pesosFrozenOrLive(order.total, order.totalpesos, rate)}
         </span>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => setEditingId(order.id)}
-        >
-          {texts.EDIT_ORDER}
-        </Button>
+        {/* A paid bag is frozen: what was charged is what gets handed over. */}
+        {!order.paid && (
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => setEditingId(order.id)}
+          >
+            {texts.EDIT_ORDER}
+          </Button>
+        )}
       </div>
       <div className="orderLines">
         {order.lines.map((line) => (
@@ -189,7 +193,9 @@ export default function Orders() {
         ))}
       </div>
       <div className="pickupNote">
-        {order.preparing
+        {order.paid
+          ? texts.PICKUP_NOTE_PAID
+          : order.preparing
           ? texts.PREPARING_NOTE
           : order.lines.every((line) => line.kind === "withdrawal")
           ? texts.PICKUP_NOTE_FREE
@@ -267,6 +273,10 @@ export default function Orders() {
                       {pesosFrozenOrLive(order.total, order.totalpesos, rate)}
                     </span>
                   </div>
+                  {/* Handed over but not charged yet: the customer owes it. */}
+                  {order.status === "completed" && !order.paid && (
+                    <div className="orderUnpaid">{texts.ORDER_UNPAID}</div>
+                  )}
                   <div className="orderLines">
                     {order.lines.map((line) => (
                       <div className="orderLine" key={line.id}>
