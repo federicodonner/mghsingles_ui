@@ -19,6 +19,7 @@ export default function Login() {
   const [passwordError, setPasswordError] = useState(false);
 
   const [createNameError, setCreateNameError] = useState(false);
+  const [createLastNameError, setCreateLastNameError] = useState(false);
   const [createEmailError, setCreateEmailError] = useState(false);
   const [createPhoneError, setCreatePhoneError] = useState(false);
   const [createPasswordError, setCreatePasswordError] = useState(false);
@@ -28,6 +29,7 @@ export default function Login() {
   const loginEmail = useRef(null);
   const loginPassword = useRef(null);
   const createName = useRef(null);
+  const createLastName = useRef(null);
   const createEmail = useRef(null);
   const createPhone = useRef(null);
   const createPassword = useRef(null);
@@ -101,8 +103,12 @@ export default function Login() {
     e.preventDefault();
 
     // Verifies that the user entered the information
-    if (!createName.current.value) {
+    // Spaces alone are not a name either: they would store "  Pérez".
+    if (!createName.current.value.trim()) {
       setCreateNameError(true);
+    }
+    if (!createLastName.current.value.trim()) {
+      setCreateLastNameError(true);
     }
     if (!createEmail.current.value) {
       setCreateEmailError(true);
@@ -116,15 +122,19 @@ export default function Login() {
     }
 
     if (
-      !createName.current.value ||
+      !createName.current.value.trim() ||
+      !createLastName.current.value.trim() ||
       !createEmail.current.value ||
       !createPhone.current.value.trim() ||
       !createPassword.current.value
     ) {
       return false;
     }
-    // Register with name + email + phone + password — no username.
+    // Register with name + email + phone + password — no username. The form
+    // asks first and last names apart, but the account keeps a single `name`:
+    // "Nombres Apellidos", joined by one space.
     var createNameData = createName.current.value;
+    var createLastNameData = createLastName.current.value;
     var createEmailData = createEmail.current.value;
     var createPhoneData = createPhone.current.value;
     setLoginLoader(true);
@@ -132,7 +142,7 @@ export default function Login() {
       "POST",
       "player",
       JSON.stringify({
-        name: createNameData,
+        name: `${createNameData.trim()} ${createLastNameData.trim()}`,
         email: createEmailData,
         phone: createPhoneData,
         password: createPassword.current.value,
@@ -149,6 +159,8 @@ export default function Login() {
         // the login path above.
         setTimeout(() => {
           if (createName.current) createName.current.value = createNameData;
+          if (createLastName.current)
+            createLastName.current.value = createLastNameData;
           if (createEmail.current) createEmail.current.value = createEmailData;
           if (createPhone.current) createPhone.current.value = createPhoneData;
         }, 0);
@@ -222,6 +234,14 @@ export default function Login() {
                     error={createNameError}
                     onChange={() => setCreateNameError(false)}
                     inputRef={createName}
+                    fullWidth
+                  />
+                  <TextField
+                    type="text"
+                    placeholder={texts.CREATE_LASTNAME}
+                    error={createLastNameError}
+                    onChange={() => setCreateLastNameError(false)}
+                    inputRef={createLastName}
                     fullWidth
                   />
                   <TextField
