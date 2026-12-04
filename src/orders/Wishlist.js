@@ -49,10 +49,10 @@ export default function Wishlist() {
   // internal input text lingers and the suggestion list keeps loading for the
   // card that was just added.
   const [pickerKey, setPickerKey] = useState(0);
-  // The Moxfield import: its sidebar, the pasted link, and the in-flight
-  // flag that keeps the button honest while the deck downloads.
+  // The deck-list import: its sidebar, the pasted list (any deck site's
+  // plain-text export), and the in-flight flag that keeps the button honest.
   const [importOpen, setImportOpen] = useState(false);
-  const [moxUrl, setMoxUrl] = useState("");
+  const [listText, setListText] = useState("");
   const [importing, setImporting] = useState(false);
 
   // Languages and grades the shop files copies under, for the wish editor's
@@ -119,25 +119,27 @@ export default function Wishlist() {
     );
   }
 
-  // Pull a public Moxfield deck and add every card it needs as a bare entry
-  // (no preferences) — the API skips names already on the list and reports
-  // names the catalogue does not know.
-  function importMoxfield() {
-    if (!moxUrl.trim() || importing) return;
+  // Add every card of a pasted list ("1 Sol Ring", one per line) as an entry
+  // accepting every option — the API skips names already on the list and
+  // reports names the catalogue does not know.
+  function importList() {
+    if (!listText.trim() || importing) return;
     setImporting(true);
     accessAPI(
       "POST",
-      "wishlist/import-moxfield",
-      { url: moxUrl.trim() },
+      "wishlist/import-list",
+      { text: listText },
       (result) => {
         setImporting(false);
-        setMoxUrl("");
+        setListText("");
         setImportOpen(false);
-        let message = `${result.added}${texts.MOX_ADDED}`;
+        let message = `${result.added}${texts.IMPORT_ADDED}`;
         if (result.existing > 0)
-          message += ` · ${result.existing}${texts.MOX_EXISTING}`;
+          message += ` · ${result.existing}${texts.IMPORT_EXISTING}`;
         if (result.notfound.length > 0)
-          message += ` · ${result.notfound.length}${texts.MOX_NOTFOUND}`;
+          message += ` · ${result.notfound.length}${texts.IMPORT_NOTFOUND}: ${result.notfound
+            .slice(0, 5)
+            .join(", ")}${result.notfound.length > 5 ? "…" : ""}`;
         toast(message, "success");
         load();
       },
@@ -145,7 +147,7 @@ export default function Wishlist() {
         setImporting(false);
         toast(response.message);
       },
-      // Moxfield plus one insert per card takes a moment on a big deck.
+      // One lookup and insert per card takes a moment on a big deck.
       { timeout: 60000 }
     );
   }
@@ -177,7 +179,7 @@ export default function Wishlist() {
           buttons={[
             { label: texts.ADD_WISHLIST, onClick: () => setAdding(true) },
             {
-              label: texts.IMPORT_MOXFIELD,
+              label: texts.IMPORT_DECK,
               onClick: () => setImportOpen(true),
             },
           ]}
@@ -220,24 +222,27 @@ export default function Wishlist() {
       <SideForm
         open={importOpen}
         onClose={() => !importing && setImportOpen(false)}
-        title={texts.IMPORT_MOXFIELD}
+        title={texts.IMPORT_DECK}
       >
         <Stack spacing={2}>
           <TextField
-            label={texts.MOXFIELD_URL}
-            placeholder="https://moxfield.com/decks/..."
-            value={moxUrl}
-            onChange={(e) => setMoxUrl(e.target.value)}
+            label={texts.DECKLIST_LABEL}
+            placeholder={"1 Sol Ring\n1 Counterspell\n..."}
+            value={listText}
+            onChange={(e) => setListText(e.target.value)}
             disabled={importing}
+            multiline
+            minRows={6}
+            maxRows={14}
             fullWidth
           />
           <Button
-            onClick={importMoxfield}
-            disabled={importing || !moxUrl.trim()}
+            onClick={importList}
+            disabled={importing || !listText.trim()}
           >
-            {importing ? texts.ADDING : texts.MOXFIELD_IMPORT}
+            {importing ? texts.ADDING : texts.DECKLIST_IMPORT}
           </Button>
-          <div className="constraintHint">{texts.MOXFIELD_HINT}</div>
+          <div className="constraintHint">{texts.DECKLIST_HINT}</div>
         </Stack>
       </SideForm>
     </div>
