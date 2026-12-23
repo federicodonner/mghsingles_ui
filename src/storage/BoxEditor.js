@@ -10,6 +10,7 @@ import texts from "../data/texts";
 import PreviewCarta from "../elementos/PreviewCarta";
 import { isFoil, finishLabel } from "../utils/finishes";
 import { gradeParts } from "../utils/grade";
+import usePreloadImages, { PRELOAD_PAGES } from "../utils/usePreloadImages";
 import "./binder.css";
 
 // A box holds hundreds of copies, and a single endless list makes the page
@@ -156,6 +157,12 @@ export default function BoxEditor({
   const curPage = Math.min(page, pageCount);
   const offset = (curPage - 1) * PAGE_SIZE;
   const visible = cards.slice(offset, offset + PAGE_SIZE);
+  // The next two pages' art, fetched ahead so turning shows it at once.
+  usePreloadImages(
+    cards
+      .slice(offset + PAGE_SIZE, offset + PAGE_SIZE * (1 + PRELOAD_PAGES))
+      .map((card) => card.image)
+  );
 
   // The rows ticked for a move, by placement id; kept across pages.
   const [selected, setSelected] = useState(() => new Set());

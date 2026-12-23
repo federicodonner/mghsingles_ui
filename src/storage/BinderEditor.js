@@ -25,6 +25,10 @@ import texts from "../data/texts";
 import PreviewCarta from "../elementos/PreviewCarta";
 import { isFoil, finishLabel } from "../utils/finishes";
 import { gradeParts } from "../utils/grade";
+import usePreloadImages, {
+  PRELOAD_PAGES,
+  pocketImages,
+} from "../utils/usePreloadImages";
 import { DraggableCard, Pocket, StandbyZone } from "./BinderPieces";
 import "./binder.css";
 
@@ -191,6 +195,17 @@ export default function BinderEditor({
   const visiblePages = isMobile
     ? [pageAt(curMobilePage)]
     : pagesInSpread(spread).map(pageAt);
+
+  // The art of the next two pages, fetched ahead so turning shows it at once:
+  // the next spread, or the next two leaves on a phone.
+  const lastShown = isMobile ? curMobilePage : pagesInSpread(spread)[1];
+  usePreloadImages(
+    pocketImages(
+      pages.filter(
+        (p) => p.page > lastShown && p.page <= lastShown + PRELOAD_PAGES
+      )
+    )
+  );
 
   function turnForward() {
     if (isMobile) {

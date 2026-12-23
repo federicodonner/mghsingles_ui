@@ -22,6 +22,10 @@ import { isFoil, finishLabel } from "../utils/finishes";
 import GradeChip from "../elementos/GradeChip";
 import { gradeLabel } from "../utils/grade";
 import { useExchangeRate, pesosLive } from "../utils/exchange";
+import usePreloadImages, {
+  PRELOAD_PAGES,
+  pocketImages,
+} from "../utils/usePreloadImages";
 import "../storage/binder.css";
 import "./browse.css";
 
@@ -67,6 +71,11 @@ function boxLayout(unit) {
   }));
   return { pages, maxPage };
 }
+
+// Ten rows per page, like the owner's box editor: a store box holds
+// hundreds of copies and one endless list is heavy to render and heavier
+// to scroll. Only edition boxes are drawn as a list now.
+const BOX_PAGE_SIZE = 10;
 
 export default function BrowseUnitDetail() {
   const { storageId } = useParams();
@@ -198,6 +207,29 @@ export default function BrowseUnitDetail() {
 
   const lastSpread = spreadForPage(layout.maxPage);
 
+  // The art of the next two pages, fetched ahead: the next spread when two
+  // pages face each other, the next two leaves on a phone, the next two
+  // screens of rows in a list.
+  const leafed = unit?.type === "binder" || pagedBox;
+  const lastShown = phone ? phonePage : pagesInSpread(spread)[1];
+  usePreloadImages(
+    !unit
+      ? []
+      : leafed
+      ? pocketImages(
+          layout.pages.filter(
+            (p) =>
+              p && p.page > lastShown && p.page <= lastShown + PRELOAD_PAGES
+          )
+        )
+      : boxCards(unit)
+          .slice(
+            boxPage * BOX_PAGE_SIZE,
+            (boxPage + PRELOAD_PAGES) * BOX_PAGE_SIZE
+          )
+          .map((card) => card.image)
+  );
+
   function renderPocket(pocket) {
     const cards = pocket.cards ?? [];
     const top = cards[0];
@@ -309,11 +341,6 @@ export default function BrowseUnitDetail() {
   }
 
   // ---- box rendering -----------------------------------------------------
-
-  // Ten rows per page, like the owner's box editor: a store box holds
-  // hundreds of copies and one endless list is heavy to render and heavier
-  // to scroll. Only edition boxes are drawn as a list now.
-  const BOX_PAGE_SIZE = 10;
 
   function renderBox() {
     const cards = boxCards(unit);
