@@ -96,7 +96,8 @@ export default function BrowseUnitDetail() {
   // Which fifty rows of a box are on screen — same page size as the owner's
   // box editor, clamped rather than reset when the list shrinks.
   const [boxPage, setBoxPage] = useState(1);
-  // Copies sent to the cart in this sitting, by cardid — so availability on
+  // Copies sent to the cart in this sitting, by stockid (shared by identical
+  // cards, which share their availability too) — so availability on
   // screen follows the clicks even though the cart reserves nothing.
   const [added, setAdded] = useState({});
   const [adding, setAdding] = useState(false);
@@ -118,7 +119,7 @@ export default function BrowseUnitDetail() {
   }, [storageId, navigate]);
 
   const availableNow = useCallback(
-    (card) => Math.max(0, (card.available ?? 0) - (added[card.cardid] ?? 0)),
+    (card) => Math.max(0, (card.available ?? 0) - (added[card.stockid] ?? 0)),
     [added]
   );
 
@@ -136,7 +137,7 @@ export default function BrowseUnitDetail() {
         setAdding(false);
         setAdded((cur) => ({
           ...cur,
-          [card.cardid]: (cur[card.cardid] ?? 0) + 1,
+          [card.stockid]: (cur[card.stockid] ?? 0) + 1,
         }));
         toast(response.message, "success");
         window.dispatchEvent(new Event("cartchange"));
